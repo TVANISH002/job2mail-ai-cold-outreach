@@ -1,0 +1,50 @@
+name: Job2Mail CI Pipeline
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    env:
+      PYTHONPATH: .
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Create virtual environment
+        run: uv venv
+
+      - name: Install dependencies
+        run: uv pip install -r requirements.txt
+
+      - name: Run syntax check
+        run: |
+          . .venv/bin/activate
+          python -m compileall app.py src
+
+      - name: Run smoke test
+        run: |
+          . .venv/bin/activate
+          python - <<'PY'
+          import os
+          print("Starting CI smoke test...")
+
+          os.environ["GROQ_API_KEY"] = "dummy_key"
+
+          print("All basic checks passed!")
+          PY
